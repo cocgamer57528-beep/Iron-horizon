@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101b31"><title>IRONHORIZON — 3D Defence City</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17242a;font-family:Inter,system-ui,Arial;color:#f7fbff;touch-action:none}canvas{display:block}
+#view{position:fixed;inset:0}
+.panel{background:linear-gradient(145deg,#19394af5,#081522f5);border:1px solid #ffffff25;border-radius:16px;box-shadow:0 12px 34px #07142670, inset 0 1px 0 #ffffff12;backdrop-filter:blur(14px)}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;align-items:center;gap:7px;z-index:3;pointer-events:none}
+.brand{padding:9px 12px;min-width:120px}.brand b{font-size:15px;letter-spacing:2px;color:#a8f1df}.brand small{display:block;font-size:9px;color:#a9c4db;letter-spacing:1px}
+.stat{padding:7px 10px;min-width:65px;flex:1}.stat small{display:block;font-size:9px;color:#a9c4db}.stat b{font-size:15px;color:#ffe08a}
+#tools{position:fixed;left:10px;top:85px;bottom:10px;width:172px;z-index:3;display:flex;flex-direction:column;gap:7px;padding:9px;overflow:auto}
+#tools .label{font-size:9px;letter-spacing:2px;color:#92b6d2;font-weight:900;margin:3px 2px}
+.tool{border:1px solid #ffffff2b;background:linear-gradient(135deg,#315b7a,#172d49);box-shadow:0 3px 10px #07142645;color:white;border-radius:11px;padding:9px 8px;text-align:left;font-weight:800;font-size:11px}
+.tool small{display:block;color:#a7c6de;font-weight:500;font-size:9px;margin-top:2px}.tool.active{border:1px solid #ffe08a;transform:translateX(2px);box-shadow:0 0 0 2px #ffe08a35;background:linear-gradient(135deg,#426c87,#24435f)}
+#bottom{position:fixed;right:10px;bottom:10px;z-index:3;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 175px)}
+button{cursor:pointer} .pill{border:0;border-radius:11px;padding:10px 12px;background:#ffe08a;color:#18243a;font-weight:900;font-size:11px;box-shadow:0 4px #b17c45}.pill.alt{background:#b4ece1;box-shadow:0 4px #589d91}.pill.dark{background:#203d5c;color:white;box-shadow:0 4px #0b192b;border:1px solid #ffffff2b}
+#hint{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);z-index:2;padding:8px 12px;font-size:10px;text-align:center;max-width:75vw;background:#142844df;border:1px solid #ffffff25;border-radius:10px;pointer-events:none}
+#rotateNotice{display:none;position:fixed;inset:0;z-index:9;background:#101b31f2;color:#f5f7e9;align-items:center;justify-content:center;text-align:center;padding:35px;font-size:18px;font-weight:900;letter-spacing:.5px}#toast{position:fixed;top:75px;left:50%;transform:translateX(-50%);z-index:8;background:#10223bea;border:1px solid #ffffff35;border-radius:12px;padding:10px 14px;font-size:12px;display:none}
+#online{position:fixed;right:10px;top:84px;z-index:4;padding:9px;width:170px}.onlineTitle{font-size:10px;letter-spacing:1px;color:#a8f1df;font-weight:900;margin-bottom:6px}.onlineRow{display:flex;gap:5px;margin-top:5px}#online input{min-width:0;width:100%;padding:8px;border-radius:8px;border:1px solid #ffffff25;background:#09182c;color:white;font-size:11px}#online button{font-size:10px;padding:8px 9px;border-radius:8px;border:0;background:#b4ece1;color:#14243b;font-weight:900;white-space:nowrap}#status{font-size:9px;color:#b7cbe0;margin-top:6px;line-height:1.3}
+#pvpButton{width:100%;margin-top:8px;padding:11px;border:0;border-radius:10px;background:#ffe08a;color:#18243a;font-weight:900;font-size:11px}#rivalModal{display:none;position:fixed;inset:0;z-index:11;background:#071522d9;align-items:center;justify-content:center;padding:16px}#rivalModal .modal{max-width:460px}#rivalChoices{display:grid;grid-template-columns:1fr 1fr;gap:8px}#rivalChoices button{border:1px solid #ffffff30;border-radius:11px;padding:12px;background:linear-gradient(135deg,#31536a,#1b3045);color:white;text-align:left;font-weight:800}#rivalChoices small{display:block;color:#b8cddd;font-weight:500;margin-top:4px}
+#overlay{position:fixed;inset:0;z-index:10;background:radial-gradient(ellipse at 18% 16%,#285b70 0%,transparent 42%),radial-gradient(ellipse at 85% 82%,#203d50 0%,transparent 38%),linear-gradient(135deg,#071522 0%,#10263a 48%,#071321 100%);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#overlay:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(#a9e6e51a 1px,transparent 1px),linear-gradient(90deg,#a9e6e51a 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 90%)}
+#overlay .modal{position:relative;isolation:isolate;width:min(960px,100%);min-height:520px;padding:0;display:grid;grid-template-columns:1.08fr .92fr;overflow:hidden;border-radius:28px;background:linear-gradient(145deg,#142d43f7,#0a1829f8);border:1px solid #c4e9f044;box-shadow:0 30px 100px #000b,0 0 70px #3ba6b833}
+#overlay .welcome-visual{position:relative;min-height:520px;padding:38px 36px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#2a7180 0%,#174259 42%,#10263d 100%)}
+#overlay .welcome-visual:before{content:"";position:absolute;width:390px;height:390px;border:1px solid #b6f0e52e;border-radius:50%;left:50%;top:48%;transform:translate(-50%,-50%);box-shadow:0 0 0 36px #b6f0e50a,0 0 0 76px #b6f0e508,0 0 70px #6ee6d52a}
+#overlay .welcome-visual:after{content:"";position:absolute;left:0;right:0;bottom:0;height:47%;opacity:.9;background:linear-gradient(0deg,#081624 0%,transparent 100%),linear-gradient(90deg,transparent 0 5%,#1b3548 5% 13%,transparent 13% 17%,#274a5a 17% 25%,transparent 25% 30%,#18384d 30% 41%,transparent 41% 46%,#315a68 46% 55%,transparent 55% 60%,#18374c 60% 71%,transparent 71% 76%,#2a4b5c 76% 87%,transparent 87% 92%,#18364a 92%);clip-path:polygon(0 38%,7% 38%,7% 15%,14% 15%,14% 48%,22% 48%,22% 5%,31% 5%,31% 36%,39% 36%,39% 18%,48% 18%,48% 0,58% 0,58% 34%,67% 34%,67% 12%,76% 12%,76% 43%,84% 43%,84% 20%,93% 20%,93% 39%,100% 39%,100% 100%,0 100%)}
+#overlay .visual-top,#overlay .visual-bottom,#overlay .visual-copy{position:relative;z-index:1}
+#overlay .visual-top{display:flex;align-items:center;gap:11px;color:#e8ffff;font-size:12px;font-weight:900;letter-spacing:2.4px}
+#overlay .brand-mark{width:38px;height:38px;border:1px solid #b5eee4aa;border-radius:11px;display:grid;place-items:center;background:#d4fff014;color:#b8fff0;font-size:20px;box-shadow:inset 0 0 18px #80f5e322}
+#overlay .visual-copy{margin-top:auto;margin-bottom:135px}
+#overlay .visual-copy .eyebrow{color:#a9f5e8}
+#overlay .visual-copy h2{font-size:clamp(32px,4vw,52px);line-height:.96;letter-spacing:-1.8px;color:#fff;margin:15px 0}
+#overlay .visual-copy p{max-width:370px;color:#d2e9ed;font-size:14px}
+#overlay .visual-bottom{display:flex;gap:9px;flex-wrap:wrap}
+#overlay .feature-chip{border:1px solid #d5ffff35;background:#d7ffff12;border-radius:9px;padding:8px 10px;color:#e1f8f5;font-size:10px;font-weight:800;letter-spacing:.5px}
+#overlay .login-panel{padding:48px 42px;display:flex;flex-direction:column;justify-content:center}
+#overlay .login-panel .eyebrow{color:#80e8d7}
+#overlay .login-panel h1{font-size:34px;line-height:1.04;margin:12px 0;color:#fff;letter-spacing:-1.1px}
+#overlay .login-panel .intro{font-size:13px;line-height:1.6;color:#a9c5d7;margin:0 0 24px}
+#overlay .field-label{display:block;color:#d5e9f2;font-size:10px;font-weight:900;letter-spacing:1.5px;margin:0 0 7px}
+#overlay .name-field{width:100%;padding:15px 16px;border-radius:12px;border:1px solid #6a9aaf80;background:#071726;color:#fff;margin:0;font-size:15px;outline:none;box-shadow:inset 0 2px 8px #0004;transition:border-color .2s,box-shadow .2s}
+#overlay .name-field:focus{border-color:#78e4d4;box-shadow:0 0 0 3px #78e4d42a,inset 0 2px 8px #0004}
+#overlay .name-field::placeholder{color:#718b9d}
+#overlay .login-panel .pill{width:100%;padding:15px;margin-top:14px;font-size:12px;letter-spacing:1px;border:1px solid #fff4;background:linear-gradient(100deg,#ffe69a,#ffc96d);color:#14263a;box-shadow:0 8px 24px #ffcf6b30}
+#overlay .login-panel .pill:active{transform:translateY(1px)}
+#overlay .fine{font-size:10px;line-height:1.55;color:#809bad;margin-top:19px}
+#overlay .local-note{display:flex;align-items:center;gap:8px;margin-top:18px;color:#88b4bf;font-size:10px}
+#overlay .status-dot{width:7px;height:7px;border-radius:50%;background:#55e0ad;box-shadow:0 0 10px #55e0ad}
+.eyebrow{color:#a8f1df;font-weight:900;font-size:10px;letter-spacing:3px}h1{font-size:37px;line-height:.98;margin:10px 0;color:#ffe08a;letter-spacing:-1px}p{font-size:13px;line-height:1.5;color:#c2d5e8}.modal input{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff30;background:#0b1a30;color:white;margin:7px 0}.modal .pill{width:100%;padding:13px;margin-top:9px;font-size:13px}.fine{font-size:10px;color:#8faac5}
+@media(max-width:720px){#overlay{padding:12px;align-items:flex-start}#overlay .modal{grid-template-columns:1fr;min-height:0;max-width:480px}#overlay .welcome-visual{min-height:230px;padding:22px 24px}#overlay .visual-copy{margin:34px 0 80px}#overlay .visual-copy h2{font-size:34px}#overlay .visual-copy p{font-size:11px;margin-bottom:0}#overlay .visual-bottom{position:absolute;bottom:18px;left:24px}#overlay .login-panel{padding:26px 24px 28px}#overlay .login-panel h1{font-size:28px}}
+@media(max-height:620px) and (min-width:721px){#overlay .modal{min-height:440px}#overlay .welcome-visual{min-height:440px;padding:25px}#overlay .login-panel{padding:28px 32px}#overlay .visual-copy{margin-bottom:105px}}
+@media(orientation:portrait) and (max-width:900px){#rotateNotice{display:flex}}
+@media(orientation:landscape) and (max-height:520px){#tools{top:68px;width:138px}#online{top:68px;width:154px}#bottom{right:8px;bottom:7px}#hint{bottom:58px}}
+@media(max-width:600px){#tools{width:142px}.brand{min-width:95px;padding:8px}.brand b{font-size:12px}.stat{min-width:50px;padding:7px 6px}.stat b{font-size:13px}#tools{width:126px;top:80px;padding:7px;gap:5px}.tool{font-size:10px;padding:8px 6px}#online{top:auto;bottom:72px;right:8px;width:146px;padding:7px}#bottom{max-width:calc(100% - 150px);gap:5px}.pill{padding:8px 9px;font-size:9px}#hint{bottom:130px;left:calc(50% + 62px);max-width:48vw}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="top">
+ <div class="panel brand"><b>IRONHORIZON</b><small>3D DEFENCE CITY · LANDSCAPE EDITION</small></div>
+ <div class="panel stat"><small>TREASURY</small><b id="money">₹ 50,000</b></div>
+ <div class="panel stat"><small>POPULATION</small><b id="pop">0</b></div>
+ <div class="panel stat"><small>HAPPINESS</small><b id="happy">72%</b></div>
+ <div class="panel stat"><small>INCOME / SEC</small><b id="incomeRate">₹0</b></div>
+</div>
+<div id="tools" class="panel">
+ <div class="label">BASE CONSTRUCTION</div>
+ <button class="tool active" data-type="road">🛣️ Road <small>₹ 500 · connect blocks</small></button>
+ <button class="tool" data-type="barracks">🪖 Barracks <small>₹ 4,000 · staff quarters</small></button>
+ <button class="tool" data-type="command">🏢 Command HQ <small>₹ 9,000 · base centre</small></button>
+ <button class="tool" data-type="radar">📡 Radar station <small>₹ 6,000 · monitoring</small></button>
+ <button class="tool" data-type="hangar">🛩️ Aircraft hangar <small>₹ 8,000 · vehicle storage</small></button>
+ <button class="tool" data-type="training">🏃 Training ground <small>₹ 3,500 · readiness</small></button>
+ <button class="tool" data-type="clinic">🏥 Base medical centre <small>₹ 5,000 · wellbeing</small></button>
+ <button class="tool" data-type="watchtower">🗼 Watchtower <small>₹ 2,500 · observation</small></button>
+ <button class="tool" data-type="power">⚡ Power station <small>₹ 9,000 · +₹8/sec</small></button>
+ <button class="tool" data-type="economy">🏙️ Commerce tower <small>₹ 15,000 · +₹100/sec</small></button>
+ <div class="label">MILITARY INSTALLATIONS</div>
+ <button class="tool" data-type="tankpark">🛡️ Tank display yard <small>₹ 1,00,000 · static exhibit</small></button>
+ <button class="tool" data-type="brahmos">🚀 BrahMos display <small>₹ 1,80,000 · static exhibit</small></button>
+ <button class="tool" data-type="akash">🛰️ Akash display <small>₹ 1,40,000 · static exhibit</small></button>
+ <button class="tool" data-type="missile">🎯 Missile defence display <small>₹ 2,50,000 · static exhibit</small></button>
+ <div class="label">CIVIC INFRASTRUCTURE</div>
+ <button class="tool" data-type="hospital">🏥 City hospital <small>₹ 12,000 · +10 happiness</small></button>
+ <button class="tool" data-type="school">🏫 Public school <small>₹ 8,000 · +8 happiness</small></button>
+ <button class="tool" data-type="playground">🛝 Playground <small>₹ 5,000 · +10 happiness</small></button>
+ <button class="tool" data-type="firestation">🚒 Fire station <small>₹ 7,000 · +5 happiness</small></button>
+ <button class="tool" data-type="waterworks">💧 Water works <small>₹ 9,000 · +6 happiness</small></button>
+ <button class="tool" data-type="market">🛍️ Local market <small>₹ 6,000 · +₹12/sec</small></button>
+ <div class="label">SUPPORT & CITY TOOLS</div>
+ <button class="tool" data-type="house">🏡 Family housing <small>₹ 2,000 · +8 residents</small></button>
+ <button class="tool" data-type="park">🌳 Green zone <small>₹ 3,000 · +morale</small></button>
+ <button class="tool" data-type="bulldoze">🧹 Bulldozer <small>Remove a building</small></button>
+</div>
+<div id="online" class="panel">
+ <div class="onlineTitle">🌐 MULTIPLAYER CITY</div>
+ <div class="onlineRow"><input id="room" maxlength="12" placeholder="Room code"></div>
+ <div class="onlineRow"><button id="host">HOST</button><button id="join">JOIN</button></div>
+ <div id="status">Single-player active · host a room to invite a friend.</div>
+</div>
+<div id="bottom">
+ <button class="pill alt" id="rotate">ROTATE VIEW</button>
+ <button class="pill dark" id="zoomIn">＋ ZOOM</button>
+ <button class="pill dark" id="zoomOut">－ ZOOM</button>
+ <button class="pill dark" id="overview">OVERVIEW</button>
+ <button class="pill dark" id="buyLand">＋ BUY LAND</button>
+ <button class="pill dark" id="rivals">🏙️ RIVAL CITIES</button>
+ <button class="pill dark" id="save">SAVE CITY</button>
+ <button class="pill dark" id="fullscreen">⛶ FULL SCREEN</button>
+ <button class="pill dark" id="reset">RESET</button>
+</div>
+<div id="rotateNotice">↻ Rotate your phone to landscape for the best base-building view.</div>
+<div id="hint">Tap an occupied plot to inspect it · tap an empty plot to build · drag to orbit · pinch with two fingers to zoom the whole city · tap a building to inspect it</div><div id="toast"></div>
+<div id="rivalModal"><div class="modal">
+ <div class="eyebrow">STRATEGY · COMPETITION · EXPANSION</div><h1 style="font-size:29px">RIVAL CITIES</h1>
+ <p>Choose a rival city for a fictional, turn-based territory challenge. Your city's facilities, population and morale contribute to your readiness score. This is a fictional city-management game; military assets are display-only and have no launch or firing controls.</p>
+ <div id="rivalChoices">
+  <button data-rival="Northstar" data-strength="18">🏙️ NORTHSTAR <small>Readiness: 18 · Easy</small></button>
+  <button data-rival="Red Valley" data-strength="28">🌆 RED VALLEY <small>Readiness: 28 · Medium</small></button>
+  <button data-rival="Iron Coast" data-strength="39">🌉 IRON COAST <small>Readiness: 39 · Hard</small></button>
+  <button data-rival="Skyhaven" data-strength="50">🏢 SKYHAVEN <small>Readiness: 50 · Expert</small></button>
+ </div>
+ <p class="fine" id="conquestStats">Territories won: 0 · Challenge entry: ₹5,000</p>
+ <button id="pvpButton">⚔️ CHALLENGE CONNECTED PLAYER</button>
+ <p class="fine">Both players must join the same online room. Challenges are abstract readiness contests; no weapon controls or real-world tactics.</p>
+ <button class="pill alt" id="closeRivals">CLOSE</button>
+ </div></div>
+<div id="overlay"><div class="modal">
+ <section class="welcome-visual">
+  <div class="visual-top"><span class="brand-mark">⬡</span><span>IRONHORIZON <small style="display:block;font-size:8px;letter-spacing:2.5px;color:#a7d9dc;margin-top:3px">3D DEFENCE CITY</small></span></div>
+  <div class="visual-copy">
+   <div class="eyebrow">YOUR CITY. YOUR COMMAND.</div>
+   <h2>BUILD A CITY<br>THAT STANDS<br>ABOVE.</h2>
+   <p>Plan your skyline, grow your economy and develop a thriving defence city.</p>
+  </div>
+  <div class="visual-bottom"><span class="feature-chip">✦ 3D CITY BUILDER</span><span class="feature-chip">◈ STRATEGY &amp; ECONOMY</span></div>
+ </section>
+ <section class="login-panel">
+  <div class="eyebrow">MAYOR ACCESS · LOCAL PROFILE</div>
+  <h1>Welcome,<br>Commander.</h1>
+  <p class="intro">Enter your mayor name to open your saved city and continue building.</p>
+  <label class="field-label" for="mayor">MAYOR / PLAYER NAME</label>
+  <input class="name-field" id="mayor" maxlength="16" value="Mayor" placeholder="Enter your mayor name" autocomplete="nickname">
+  <button class="pill" id="start">ENTER CITY&nbsp; →</button>
+  <div class="local-note"><span class="status-dot"></span> Your city is saved on this device</div>
+  <p class="fine">This is a local player profile, not an online account login. Multiplayer invitations are available after entering your city.</p>
+ </section>
+ </div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);let scene,camera,renderer,raycaster,ground,gridGroup,buildings=[],selected='road',money=50000,pop=0,happy=72,day=1,mayor='Mayor',rotation=0,peer=null,conn=null,isHost=false,remoteApplying=false,territoriesWon=0,pendingPvp=null,lastPvpResult=null;
+const N=12,cell=4,half=(N-1)*cell/2,objects=new Map();let landExpansion=0;
+const costs={road:500,house:2000,park:3000,power:9000,economy:15000,barracks:4000,command:9000,radar:6000,hangar:8000,training:3500,clinic:5000,watchtower:2500,tankpark:100000,brahmos:180000,akash:140000,missile:250000,hospital:12000,school:8000,playground:5000,firestation:7000,waterworks:9000,market:6000};
+const colors={road:0x4b5550,house:0xb6aa82,park:0x668b50,power:0x7d8581,economy:0x4f91a0,barracks:0x71815b,command:0x8b9b9b,radar:0x748b91,hangar:0x9b9d8a,training:0x9caa72,clinic:0xd6d9cf,watchtower:0x777f73,tankpark:0x68786a,brahmos:0x788477,akash:0x718b91,missile:0x718b91,hospital:0xe8e9e5,school:0xd9bd79,playground:0x75a96b,firestation:0xc45a4d,waterworks:0x639da9,market:0xd69c53};
+const incomePerSecond={road:0,house:1,park:0,power:8,economy:100,barracks:3,command:10,radar:5,hangar:6,training:3,clinic:4,watchtower:2,tankpark:0,brahmos:0,akash:0,missile:0,hospital:5,school:3,playground:0,firestation:4,waterworks:4,market:12};
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x8faeb4);scene.fog=new THREE.Fog(0x8faeb4,300,760);
+ camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,900);camera.position.set(27,27,31);camera.lookAt(0,0,0);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;$('view').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xeaf5ff,0x394a3d,2.35));let sun=new THREE.DirectionalLight(0xffe8c7,3.0);sun.position.set(-25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.00018;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
+ const plane=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardM
